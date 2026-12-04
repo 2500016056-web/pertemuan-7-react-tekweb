@@ -1,0 +1,13 @@
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --color-paper: #f3f5f7;
+  --color-ink: #14202b;
+  --color-teal: #0e3b43;
+  --color-gold: #e8a33d;
+}
+
+body { margin: 0; background: var(--color-paper); }
