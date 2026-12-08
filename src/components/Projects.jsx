@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 const projects = [
   {
@@ -10,21 +11,19 @@ const projects = [
       "Aplikasi manajemen rekrutmen karyawan berbasis Laravel dan MySQL dengan implementasi skema DBML, Two-Phase Locking, serta Optimistic Concurrency Control.",
     architecture:
       "Menggunakan mekanisme penguncian transaksi berlapis untuk mencegah race condition saat pemrosesan seleksi kandidat secara bersamaan.",
-    metrics: ["Zero Race-Condition", "DBML Normalized", "Role-Based Access"],
-    tech: ["Laravel", "MySQL", "DBML", "Bootstrap"],
+    tech: ["Laravel", "MySQL", "DBML", "Tailwind CSS"],
     isCompleted: true,
     isFeatured: true,
   },
   {
     id: 2,
-    title: "COBIT IT Governance Assessment — Kedai Inn",
+    title: "COBIT IT Governance Assessment: Kedai Inn",
     year: "2026",
     role: "IT Governance Analyst",
     description:
       "Evaluasi tata kelola operasional sistem POS tablet dan transaksi pembayaran QRIS menggunakan kerangka kerja COBIT untuk peningkatan kontrol layanan.",
     architecture:
       "Pemetaan proses transaksi kasir dengan BPMN yang diselaraskan pada domain kontrol operasional dan audit rekonsiliasi pembayaran digital.",
-    metrics: ["POS & QRIS Audit", "BPMN Process Map", "Control Matrix"],
     tech: ["COBIT", "BPMN", "System Audit"],
     isCompleted: true,
     isFeatured: false,
@@ -38,8 +37,7 @@ const projects = [
       "Aplikasi pencatatan dan pelacakan progres tugas harian dengan fitur manajemen status prioritas, validasi form, dan antarmuka responsif.",
     architecture:
       "Arsitektur MVC dengan validasi sisi server, filter status dinamis, serta komponen antarmuka ringan berbasis utility-first CSS.",
-    metrics: ["MVC Pattern", "Server Validation", "Responsive UI"],
-    tech: ["PHP", "Laravel", "MySQL", "Tailwind CSS"],
+    tech: ["PHP", "Laravel", "MySQL", "Bootstrap"],
     isCompleted: false,
     isFeatured: false,
   },
@@ -47,9 +45,8 @@ const projects = [
 
 const filters = [
   { id: "all", label: "Semua", test: () => true },
-  { id: "featured", label: "Featured", test: (p) => p.isFeatured },
   { id: "done", label: "Selesai", test: (p) => p.isCompleted },
-  { id: "wip", label: "Pengembangan", test: (p) => !p.isCompleted },
+  { id: "wip", label: "Dalam pengembangan", test: (p) => !p.isCompleted },
 ];
 
 export default function Projects() {
@@ -58,44 +55,35 @@ export default function Projects() {
 
   const visible = projects.filter(filters.find((f) => f.id === filter).test);
 
-  // Tutup modal dengan tombol Escape
+  // Saat modal terbuka: Escape menutup modal, dan halaman di belakangnya tidak ikut ter-scroll
   useEffect(() => {
+    if (!selectedProject) return;
     const onKeyDown = (e) => {
       if (e.key === "Escape") setSelectedProject(null);
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
-  // Pelacakan kursor per kartu untuk efek spotlight
-  const handleCardPointerMove = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    e.currentTarget.style.setProperty("--card-x", `${x}px`);
-    e.currentTarget.style.setProperty("--card-y", `${y}px`);
-  };
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [selectedProject]);
 
   return (
-    <section id="proyek" className="space-y-6 py-12">
+    <section id="proyek" className="animate-rise space-y-6 py-14 [animation-delay:240ms]">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="text-xs font-bold uppercase tracking-widest text-teal/70">
-            02 // Selected Engineering Works
-          </span>
-          <h2 className="mt-1 font-serif text-4xl text-ink">Proyek</h2>
-          <p className="mt-1 text-xs text-ink/60">
-            Menampilkan {visible.length} dari {projects.length} karya — klik kartu untuk bedah arsitektur
+          <h2 className="flex items-baseline gap-4 font-serif text-5xl text-ink">
+            <span className="text-2xl text-ochre">02</span>
+            Proyek
+          </h2>
+          <p className="mt-1 text-sm text-ink/65">
+            Menampilkan {visible.length} dari {projects.length} proyek
           </p>
         </div>
 
-        <div
-          role="group"
-          aria-label="Filter proyek"
-          className="flex flex-wrap gap-1.5 rounded-xl border border-ink/10 bg-white/90 p-1.5 shadow-xs backdrop-blur-xs"
-        >
+        <div role="group" aria-label="Filter proyek" className="inline-flex rounded-lg border border-ink/10 bg-white p-1">
           {filters.map((f) => {
-            const count = projects.filter(f.test).length;
             const isActive = filter === f.id;
             return (
               <button
@@ -103,209 +91,159 @@ export default function Projects() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setFilter(f.id)}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-95 ${
-                  isActive
-                    ? "bg-teal text-white shadow-sm"
-                    : "text-ink/70 hover:bg-paper hover:text-ink"
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  isActive ? "bg-teal text-white" : "text-ink/70 hover:bg-paper hover:text-ink"
                 }`}
               >
-                <span>{f.label}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.2 text-[10px] ${
-                    isActive ? "bg-white/20 text-white" : "bg-ink/10 text-ink/60"
-                  }`}
-                >
-                  {count}
-                </span>
+                {f.label} ({projects.filter(f.test).length})
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Daftar Kartu Proyek */}
-      <ul className="space-y-5">
-        {visible.map((project, index) => (
-          <li
-            key={`${filter}-${project.id}`}
-            onPointerMove={handleCardPointerMove}
-            onClick={() => setSelectedProject(project)}
-            style={{ animationDelay: `${index * 95}ms` }}
-            className="animate-fade-up group relative cursor-pointer overflow-hidden rounded-2xl border border-ink/10 bg-white p-6 transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-teal/40 hover:shadow-2xl hover:shadow-teal/15"
-          >
-            {/* Spotlight radial mengikuti kursor di dalam kartu */}
-            <div
-              aria-hidden="true"
-              style={{
-                background:
-                  "radial-gradient(360px circle at var(--card-x, 50%) var(--card-y, 50%), rgba(14, 59, 67, 0.06), transparent 70%)",
-              }}
-              className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-            />
-
-            {/* Garis aksen atas */}
-            <span
-              aria-hidden="true"
-              className={`absolute inset-x-0 top-0 h-1 origin-left transition-transform duration-500 ${
-                project.isFeatured
-                  ? "scale-x-100 bg-gradient-to-r from-gold via-amber-400 to-teal"
-                  : "scale-x-0 bg-gradient-to-r from-teal to-gold group-hover:scale-x-100"
+      <ul className="space-y-4">
+        {visible.map((project, index) => {
+          // Proyek utama tampil dengan latar teal sebagai titik fokus section ini
+          const featured = project.isFeatured;
+          return (
+            <li
+              key={project.id}
+              className={`reveal relative overflow-hidden rounded-xl border p-6 transition duration-200 hover:-translate-y-0.5 sm:p-7 ${
+                featured
+                  ? "border-teal bg-teal text-white shadow-xl shadow-teal/20"
+                  : "border-ink/10 bg-white hover:border-teal/40 hover:shadow-md hover:shadow-teal/10"
               }`}
-            />
+            >
+              {featured && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-gold/20 blur-3xl"
+                />
+              )}
 
-            <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="font-serif text-2xl leading-none text-ink/20 transition-colors duration-300 group-hover:text-gold">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <span className="h-3.5 w-px bg-ink/15" />
-                <span className="font-mono text-xs font-semibold text-ink/55">
-                  {project.year}
-                </span>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                {project.isFeatured && (
-                  <span className="rounded-full bg-gold/25 px-3 py-0.5 text-teal ring-1 ring-gold/50">
-                    Featured
-                  </span>
-                )}
+              <div className="relative flex items-start gap-5">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 ${
-                    project.isCompleted
-                      ? "bg-teal/10 text-teal"
-                      : "bg-amber-500/10 text-amber-800"
+                  aria-hidden="true"
+                  className={`hidden font-serif text-4xl leading-none sm:block ${
+                    featured ? "text-gold" : "text-ink/25"
                   }`}
                 >
-                  <span className="relative flex h-1.5 w-1.5">
-                    {!project.isCompleted && (
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-75" />
-                    )}
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+                    <span className={`font-semibold ${featured ? "text-white/70" : "text-ink/60"}`}>
+                      {project.year}
+                    </span>
+                    <span className={featured ? "text-white/40" : "text-ink/30"} aria-hidden="true">·</span>
                     <span
-                      className={`relative inline-flex h-1.5 w-1.5 rounded-full ${
-                        project.isCompleted ? "bg-teal" : "bg-gold"
+                      className={`font-semibold ${
+                        featured ? "text-white/85" : project.isCompleted ? "text-teal" : "text-amber-800"
                       }`}
-                    />
-                  </span>
-                  {project.isCompleted ? "Selesai" : "Dalam Pengembangan"}
-                </span>
+                    >
+                      {project.isCompleted ? "Selesai" : "Dalam pengembangan"}
+                    </span>
+                    {featured && (
+                      <span className="rounded bg-gold px-2 py-0.5 font-semibold text-teal">Proyek utama</span>
+                    )}
+                  </div>
+
+                  <h3 className={`mt-3 font-bold leading-snug ${featured ? "text-2xl text-white" : "text-xl text-ink"}`}>
+                    {project.title}
+                  </h3>
+                  <p className={`mt-1 text-sm font-semibold ${featured ? "text-gold" : "text-teal"}`}>
+                    {project.role}
+                  </p>
+
+                  <p className={`mt-3 max-w-2xl text-sm leading-relaxed ${featured ? "text-white/80" : "text-ink/75"}`}>
+                    {project.description}
+                  </p>
+
+                  <div
+                    className={`mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4 ${
+                      featured ? "border-white/15" : "border-ink/10"
+                    }`}
+                  >
+                    <ul className="flex flex-wrap gap-2" aria-label="Teknologi">
+                      {project.tech.map((item) => (
+                        <li
+                          key={item}
+                          className={`rounded px-2.5 py-1 text-xs font-medium ${
+                            featured ? "bg-white/10 text-white/90" : "bg-paper text-ink/75"
+                          }`}
+                        >
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProject(project)}
+                      className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+                        featured
+                          ? "bg-gold text-teal hover:bg-white"
+                          : "border border-teal/30 text-teal hover:bg-teal hover:text-white"
+                      }`}
+                    >
+                      Lihat detail
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-
-            <div className="relative z-10 mt-4">
-              <h3 className="flex items-start justify-between gap-3 text-xl font-bold leading-snug text-ink transition-colors group-hover:text-teal">
-                <span>{project.title}</span>
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-ink/10 bg-paper px-2.5 py-1 text-xs font-semibold text-ink/60 transition-all group-hover:border-teal group-hover:bg-teal group-hover:text-white">
-                  Bedah ↗
-                </span>
-              </h3>
-              <p className="mt-1 text-sm font-semibold text-teal/80">{project.role}</p>
-            </div>
-
-            <p className="relative z-10 mt-3 text-sm leading-relaxed text-ink/75">
-              {project.description}
-            </p>
-
-            {/* Indikator keunggulan teknis */}
-            <div className="relative z-10 mt-4 flex flex-wrap gap-2">
-              {project.metrics.map((metric) => (
-                <span
-                  key={metric}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-teal/5 px-2.5 py-1 text-[11px] font-semibold text-teal"
-                >
-                  <span className="text-gold">✦</span>
-                  {metric}
-                </span>
-              ))}
-            </div>
-
-            <ul className="relative z-10 mt-4 flex flex-wrap gap-2 border-t border-ink/5 pt-4">
-              {project.tech.map((item) => (
-                <li
-                  key={item}
-                  className="rounded-lg border border-ink/10 bg-paper/80 px-2.5 py-1 text-xs font-medium text-ink/75 transition-colors group-hover:border-teal/25 group-hover:bg-white"
-                >
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
 
-      {/* Modal Bedah Arsitektur Proyek */}
-      {selectedProject && (
+      {/* Modal dirender ke <body> lewat portal: section ini punya animasi transform,
+          yang membuat position: fixed di dalamnya terkurung di section, bukan menutup layar */}
+      {selectedProject && createPortal(
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="modal-title"
           onClick={() => setSelectedProject(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-xs"
+          className="animate-fade fixed inset-0 z-50 flex items-center justify-center bg-teal/40 p-4 backdrop-blur-sm"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="animate-modal-in relative w-full max-w-xl overflow-hidden rounded-3xl border border-ink/10 bg-white p-6 shadow-2xl sm:p-8"
+            className="animate-rise max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl border-t-4 border-gold bg-white p-6 shadow-2xl sm:p-8"
           >
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-teal via-gold to-teal"
-            />
-
             <div className="flex items-start justify-between gap-4">
               <div>
-                <span className="font-mono text-xs font-bold text-teal">
-                  CASE STUDY // {selectedProject.year}
-                </span>
-                <h3
-                  id="modal-title"
-                  className="mt-1 font-serif text-3xl leading-tight text-ink"
-                >
+                <p className="text-xs font-semibold text-ink/60">{selectedProject.year}</p>
+                <h3 id="modal-title" className="mt-1 font-serif text-3xl leading-tight text-ink">
                   {selectedProject.title}
                 </h3>
-                <p className="mt-1 text-sm font-semibold text-teal">
-                  {selectedProject.role}
-                </p>
+                <p className="mt-1 text-sm font-semibold text-teal">{selectedProject.role}</p>
               </div>
-
               <button
                 type="button"
+                autoFocus
                 onClick={() => setSelectedProject(null)}
                 aria-label="Tutup detail proyek"
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-ink/10 bg-paper text-sm font-bold text-ink/70 transition-colors hover:bg-teal hover:text-white"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-lg text-ink/70 hover:bg-paper hover:text-ink"
               >
-                ✕
+                <span aria-hidden="true">✕</span>
               </button>
             </div>
 
-            <div className="mt-5 space-y-4">
+            <div className="mt-5 space-y-4 text-sm leading-relaxed">
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-ink/50">
-                  Ringkasan Sistem
-                </h4>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink/80">
-                  {selectedProject.description}
-                </p>
+                <h4 className="font-semibold text-ink">Ringkasan</h4>
+                <p className="mt-1 text-ink/80">{selectedProject.description}</p>
               </div>
-
-              <div className="rounded-2xl border border-teal/15 bg-paper p-4">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-teal">
-                  Catatan Arsitektur & Kontrol
-                </h4>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink/85">
-                  {selectedProject.architecture}
-                </p>
-              </div>
-
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-ink/50">
-                  Tech Stack & Kerangka Kerja
-                </h4>
+                <h4 className="font-semibold text-ink">Catatan arsitektur</h4>
+                <p className="mt-1 text-ink/80">{selectedProject.architecture}</p>
+              </div>
+              <div>
+                <h4 className="font-semibold text-ink">Teknologi</h4>
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {selectedProject.tech.map((t) => (
-                    <li
-                      key={t}
-                      className="rounded-lg bg-teal px-3 py-1 text-xs font-semibold text-white"
-                    >
+                    <li key={t} className="rounded bg-paper px-2.5 py-1 text-xs font-medium text-ink/80">
                       {t}
                     </li>
                   ))}
@@ -313,7 +251,8 @@ export default function Projects() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );
